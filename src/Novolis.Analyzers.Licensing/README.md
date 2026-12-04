@@ -17,7 +17,7 @@ MSBuild tasks that enforce Novolis **safe licenses**: MIT and Apache-2.0 only (o
 ## Install
 
 ```xml
-<PackageReference Include="Novolis.Analyzers.Licensing" Version="2026.1.*" PrivateAssets="all" />
+<PackageReference Include="Novolis.Analyzers.Licensing" Version="2027.0.*" PrivateAssets="all" />
 ```
 
 Targets flow via `build` / `buildTransitive`.

@@ -25,7 +25,7 @@ That wires **StackBoundaries** and **Conventions** as analyzer `ProjectReference
 For license checks (after GPR publish):
 
 ```xml
-<PackageReference Include="Novolis.Analyzers.Licensing" Version="2026.1.*" PrivateAssets="all" />
+<PackageReference Include="Novolis.Analyzers.Licensing" Version="2027.0.*" PrivateAssets="all" />
 ```
 
 Or locally import `novolis-governance/build/Novolis.LicensingAnalyzers.props`.

@@ -74,7 +74,7 @@ Import via `Novolis.StackAnalyzers.props` from **novolis-governance** (StackBoun
 dotnet add package Novolis.Analyzers.StackBoundaries
 ```
 
-Restore from **GitHub Packages** (`2026.1.*`) and **nuget.org** only. Local multi-repo builds: **`Novolis.Platform.slnx`**.
+Restore from **GitHub Packages** (`2027.0.*`) and **nuget.org** only. Local multi-repo builds: **`Novolis.Platform.slnx`**.
 
 ## Quick start
 
