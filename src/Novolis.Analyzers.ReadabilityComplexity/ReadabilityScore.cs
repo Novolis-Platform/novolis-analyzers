@@ -13,7 +13,8 @@ public readonly record struct ReadabilityScore(
     int CatchPoints,
     int ThrowPoints,
     int ExternalMutationPoints,
-    int ConsumedResults)
+    int ConsumedResults,
+    int PartialPoints = 0)
 {
     /// <summary>Weighted sum of all scored constructs.</summary>
     public int Total =>
@@ -25,7 +26,8 @@ public readonly record struct ReadabilityScore(
         + CatchPoints
         + ThrowPoints
         + ExternalMutationPoints
-        + ConsumedResults;
+        + ConsumedResults
+        + PartialPoints;
 
     /// <summary>
     /// Human-readable primary contributors for diagnostics.
@@ -42,6 +44,7 @@ public readonly record struct ReadabilityScore(
         Add(parts, ThrowPoints, "throw", "throws");
         Add(parts, ExternalMutationPoints, "external mutation cost", "external mutation cost");
         Add(parts, ConsumedResults, "consumed result", "consumed results");
+        Add(parts, PartialPoints, "partial cost", "partial cost");
 
         if (parts.Count == 0)
             return "no scored constructs";
@@ -63,7 +66,7 @@ public readonly record struct ReadabilityScore(
     public string FormatBreakdown() =>
         $"decl={Declarations}; reassign={LocalReassignments}; decisions={Decisions}; switches={SwitchPoints}; " +
         $"loops={IterationPoints}; catch={CatchPoints}; throw={ThrowPoints}; " +
-        $"extMut={ExternalMutationPoints}; consumed={ConsumedResults}; total={Total}";
+        $"extMut={ExternalMutationPoints}; consumed={ConsumedResults}; partial={PartialPoints}; total={Total}";
 
     private static void Add(List<string> parts, int value, string singular, string plural)
     {

@@ -665,6 +665,41 @@ public sealed class ReadabilityComplexityAnalyzerTests
         await Assert.That(score.Total).IsEqualTo(1);
     }
 
+    [Test]
+    public async Task PartialType_AddsFiftyPoints()
+    {
+        const string partialCode = """
+                                   public partial class Sample
+                                   {
+                                       public void Run()
+                                       {
+                                       }
+                                   }
+                                   """;
+        const string wholeCode = """
+                                 public class Sample
+                                 {
+                                     public void Run()
+                                     {
+                                     }
+                                 }
+                                 """;
+
+        var partialScore = await ScoreMethodAsync(partialCode, "Run");
+        await Assert.That(partialScore.PartialPoints).IsEqualTo(50);
+        await Assert.That(partialScore.Total).IsEqualTo(50);
+        await Assert.That(partialScore.FormatPrimaryCauses()).IsEqualTo("50 partial cost");
+
+        var wholeScore = await ScoreMethodAsync(wholeCode, "Run");
+        await Assert.That(wholeScore.PartialPoints).IsEqualTo(0);
+        await Assert.That(wholeScore.Total).IsEqualTo(0);
+
+        var diagnostics = await AnalyzeAsync(partialCode);
+        await Assert.That(diagnostics.Any(d => d.Id == "NOV2301")).IsTrue();
+        var clean = await AnalyzeAsync(wholeCode);
+        await Assert.That(clean.Any(d => d.Id == "NOV2301")).IsFalse();
+    }
+
     private static async Task<ReadabilityScore> ScoreMethodAsync(string code, string methodName)
     {
         var (compilation, tree) = CreateCompilation(code);

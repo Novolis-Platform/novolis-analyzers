@@ -10,7 +10,8 @@ namespace Novolis.Analyzers.ReadabilityComplexity;
 internal readonly record struct ScoringContext(
     bool IsConstructor,
     bool IsInitLikeMember,
-    string? MemberName)
+    string? MemberName,
+    bool IsInPartialType)
 {
     /// <summary>
     /// Constructors and UI/DI composition helpers treat instance-state wiring as cheap.
@@ -30,22 +31,25 @@ internal readonly record struct ScoringContext(
 
     public static ScoringContext Infer(SyntaxNode body)
     {
+        var inPartialType = EnclosingTypeIsPartial(body);
         for (var node = body; node is not null; node = node.Parent)
         {
             switch (node)
             {
                 case ConstructorDeclarationSyntax:
-                    return new ScoringContext(IsConstructor: true, IsInitLikeMember: false, MemberName: ".ctor");
+                    return new ScoringContext(IsConstructor: true, IsInitLikeMember: false, MemberName: ".ctor", IsInPartialType: inPartialType);
                 case MethodDeclarationSyntax method:
                     return new ScoringContext(
                         IsConstructor: false,
                         IsInitLikeMember: IsInitLikeName(method.Identifier.ValueText),
-                        MemberName: method.Identifier.ValueText);
+                        MemberName: method.Identifier.ValueText,
+                        IsInPartialType: inPartialType);
                 case LocalFunctionStatementSyntax local:
                     return new ScoringContext(
                         IsConstructor: false,
                         IsInitLikeMember: IsInitLikeName(local.Identifier.ValueText),
-                        MemberName: local.Identifier.ValueText);
+                        MemberName: local.Identifier.ValueText,
+                        IsInPartialType: inPartialType);
                 case AccessorDeclarationSyntax accessor:
                 {
                     // set/init accessors are usually field/chrome stamps, not domain algorithms.
@@ -54,16 +58,28 @@ internal readonly record struct ScoringContext(
                     return new ScoringContext(
                         IsConstructor: false,
                         IsInitLikeMember: isSetOrInit,
-                        MemberName: accessor.Keyword.ValueText);
+                        MemberName: accessor.Keyword.ValueText,
+                        IsInPartialType: inPartialType);
                 }
                 case OperatorDeclarationSyntax:
                 case ConversionOperatorDeclarationSyntax:
                 case DestructorDeclarationSyntax:
-                    return new ScoringContext(false, false, null);
+                    return new ScoringContext(false, false, null, inPartialType);
             }
         }
 
-        return default;
+        return new ScoringContext(false, false, null, inPartialType);
+    }
+
+    private static bool EnclosingTypeIsPartial(SyntaxNode body)
+    {
+        for (var node = body; node is not null; node = node.Parent)
+        {
+            if (node is TypeDeclarationSyntax type)
+                return type.Modifiers.Any(SyntaxKind.PartialKeyword);
+        }
+
+        return false;
     }
 
     /// <summary>

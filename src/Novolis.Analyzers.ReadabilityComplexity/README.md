@@ -38,6 +38,7 @@ Warning severity. Platform builds list `NOV2301` in `WarningsNotAsErrors` so it 
 | Event hookup (`Click += …`) | 0 |
 | Own-instance / owned-control surface stamps (`_flag = …`, `_btn.IsEnabled = …`) | 1 each, capped at **10** |
 | Constructor / init-like chrome wiring | 1 each, capped at **5** (further self-writes free) |
+| Member of a `partial` type | **50** |
 
 Init-like members (narrow list): `InitializeComponent`, `ConfigureServices`, `Main`, `OnCreate`, `OnFrameworkInitializationCompleted`, `Refresh*`, `BuildLayout` / `Build*Panel` / …, `Create*View` / `Create*Layout`, etc. Bare `Build` / `Initialize` are **not** treated as init-like.
 

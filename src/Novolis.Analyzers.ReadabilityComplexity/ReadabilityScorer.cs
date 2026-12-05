@@ -54,7 +54,8 @@ internal static class ReadabilityScorer
             _catchPoints,
             _throwPoints,
             _externalMutationPoints,
-            _consumedResults);
+            _consumedResults,
+            _context.IsInPartialType ? ReadabilityComplexityFacts.PartialTypeCost : 0);
 
         public override void VisitLocalFunctionStatement(LocalFunctionStatementSyntax node)
         {
