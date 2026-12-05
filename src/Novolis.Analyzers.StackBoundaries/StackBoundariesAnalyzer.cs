@@ -20,7 +20,8 @@ namespace Novolis.Analyzers.StackBoundaries;
 /// <c>NOV2010</c> MAUI refs outside MAUI layer, <c>NOV2011</c> MAUI ↔ Avalonia island,
 /// <c>NOV2012</c> Blazor refs outside Blazor layer, <c>NOV2013</c> Blazor ↔ Avalonia/MAUI islands,
 /// <c>NOV2015</c> Silk.NET outside novolis-silk, <c>NOV2016</c> Silk ↔ Rendering,
-/// <c>NOV2017</c> Gaming must not ref Silk.
+/// <c>NOV2017</c> Gaming must not ref Silk,
+/// <c>NOV2018</c> LibraryReference train longer than 6.
 /// </remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class StackBoundariesAnalyzer : DiagnosticAnalyzer
@@ -166,6 +167,15 @@ public sealed class StackBoundariesAnalyzer : DiagnosticAnalyzer
         isEnabledByDefault: true,
         customTags: ["CompilationEnd"]);
 
+    private static readonly DiagnosticDescriptor LibraryReferenceTrainRule = new(
+        "NOV2018",
+        "LibraryReference train is longer than 6",
+        "Project '{0}' has a LibraryReference train of {1} hops, past the limit of {2}: {3}",
+        "Novolis.Stack",
+        DiagnosticSeverity.Warning,
+        isEnabledByDefault: true,
+        customTags: ["CompilationEnd"]);
+
     /// <inheritdoc />
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics =>
     [
@@ -185,6 +195,7 @@ public sealed class StackBoundariesAnalyzer : DiagnosticAnalyzer
         SilkNetOutsideSilkRepoRule,
         SilkRenderingIslandRule,
         GamingSilkIslandRule,
+        LibraryReferenceTrainRule,
     ];
 
     /// <inheritdoc />
@@ -312,6 +323,12 @@ public sealed class StackBoundariesAnalyzer : DiagnosticAnalyzer
         CompilationAnalysisContext context,
         ConcurrentDictionary<string, byte> sourceReferencedAssemblyNames)
     {
+        ReportLibraryReferenceTrain(context);
+        if (IsTrainOnly(context))
+        {
+            return;
+        }
+
         var self = context.Compilation.AssemblyName ?? string.Empty;
         var selfRank = GetSpineRank(self);
         var usedReferenceNames = new HashSet<string>(StringComparer.Ordinal);
@@ -517,6 +534,51 @@ public sealed class StackBoundariesAnalyzer : DiagnosticAnalyzer
     private static bool IsSilkNetAssembly(string name) =>
         name.Equals("Silk.NET", StringComparison.Ordinal)
         || name.StartsWith("Silk.NET.", StringComparison.Ordinal);
+
+    private static bool IsTrainOnly(CompilationAnalysisContext context) =>
+        context.Options.AnalyzerConfigOptionsProvider.GlobalOptions.TryGetValue(
+            "build_property.NovolisAnalyzerScope",
+            out var scope)
+        && scope.Equals("train", StringComparison.OrdinalIgnoreCase);
+
+    private static void ReportLibraryReferenceTrain(CompilationAnalysisContext context)
+    {
+        var options = context.Options.AnalyzerConfigOptionsProvider.GlobalOptions;
+        if (options.TryGetValue("build_property.NovolisLibraryReferenceAnalyzers", out var enabled)
+            && enabled.Equals("false", StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        if (!options.TryGetValue("build_property.MSBuildProjectFullPath", out var projectPath)
+            || string.IsNullOrWhiteSpace(projectPath)
+            || !File.Exists(projectPath))
+        {
+            return;
+        }
+
+        var limit = LibraryReferenceTrain.DefaultHopLimit;
+        if (options.TryGetValue("build_property.NovolisLibraryReferenceHopLimit", out var limitText)
+            && int.TryParse(limitText, out var parsed)
+            && parsed > 0)
+        {
+            limit = parsed;
+        }
+
+        var train = LibraryReferenceTrain.Measure(projectPath);
+        if (train.Hops <= limit)
+        {
+            return;
+        }
+
+        context.ReportDiagnostic(Diagnostic.Create(
+            LibraryReferenceTrainRule,
+            Location.None,
+            Path.GetFileNameWithoutExtension(projectPath),
+            train.Hops,
+            limit,
+            train.Route));
+    }
 
     private static bool SourceMentionsSilkNet(Compilation compilation)
     {
